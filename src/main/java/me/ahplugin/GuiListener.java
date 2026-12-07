@@ -59,8 +59,8 @@ public class GuiListener implements Listener {
     /** "Mua <item>" quantity picker: left click on a green pane adds, right click takes away. */
     static final class ConfirmHolder implements InventoryHolder {
         final AhView back;
-        final Listing listing;
-        final int max;      // most the player can take: free inventory space, and the stack for player listings
+        Listing listing;    // replaced after each purchase (a player's stack shrinks)
+        int max;            // most the player can take: free inventory space, and the stack for player listings
         final int[] steps;  // +1, +10, +stack size (16 for pearls, 64 for most items)
         int qty = 1;
         Inventory inv;
@@ -253,7 +253,7 @@ public class GuiListener implements Listener {
         }
         // /fastbuy buys ONE item at once; Shift + click still opens the quantity picker.
         double limit = manager.getFastBuy(p.getUniqueId());
-        if (limit > 0 && manager.cost(l, 1) <= limit && !click.isShiftClick()) tryBuy(p, v, l, 1, true);
+        if (limit > 0 && manager.cost(l, 1) <= limit && !click.isShiftClick()) tryBuy(p, v, l, 1, true, null);
         else later(() -> openConfirm(p, v, l));
     }
 
@@ -261,7 +261,7 @@ public class GuiListener implements Listener {
         if (slot == 21) {
             later(() -> open(p, h.back));
         } else if (slot == 23) {
-            tryBuy(p, h.back, h.listing, h.qty, false);
+            tryBuy(p, h.back, h.listing, h.qty, false, h);
         } else if (slot >= 15 && slot <= 17) {
             int step = h.steps[slot - 15];
             h.qty = Math.max(1, Math.min(h.max, h.qty + (right ? -step : step)));
@@ -269,7 +269,8 @@ public class GuiListener implements Listener {
         }
     }
 
-    private void tryBuy(Player p, AhView v, Listing l, int qty, boolean fast) {
+    /** {@code h} is the open quantity picker (null for /fastbuy): it stays open so the player can keep buying. */
+    private void tryBuy(Player p, AhView v, Listing l, int qty, boolean fast, ConfirmHolder h) {
         String price = NumberUtil.format(manager.cost(l, qty));
         switch (manager.buy(p, l.id, qty)) {
             case OK -> {
@@ -283,7 +284,8 @@ public class GuiListener implements Listener {
                 p.sendMessage(line(fast
                         ? "&a[FastBuy] Đã mua nhanh &f" + AuctionManager.niceName(bought) + " &avới giá $" + price + "!"
                         : "&aĐã mua &f" + AuctionManager.niceName(bought) + " &avới giá &a$" + price + "!"));
-                later(() -> { if (fast) open(p, v); else p.closeInventory(); });
+                if (h == null) later(() -> open(p, v));
+                else afterBuy(p, h, now);
             }
             case GONE -> {
                 v.list.remove(l);
@@ -293,10 +295,24 @@ public class GuiListener implements Listener {
             case OWN -> p.sendMessage(line("&cBạn không thể mua vật phẩm của chính mình!"));
             case NO_MONEY -> {
                 p.sendMessage(line("&cBạn không đủ tiền! Cần &a$" + price));
-                later(() -> open(p, v));
+                if (h == null) later(() -> open(p, v));
             }
             default -> p.sendMessage(line("&cKhông thể mua vật phẩm này. Hãy thử lại!"));
         }
+    }
+
+    /** After a purchase the picker stays open; only leave it when nothing more can be bought. */
+    private void afterBuy(Player p, ConfirmHolder h, Listing now) {
+        h.listing = now;
+        int max = now == null ? 0 : manager.available(now, space(p, now.item));
+        if (max < 1) {
+            p.sendMessage(line(now == null ? "&eĐã mua hết món này." : "&eTúi đồ của bạn đã đầy!"));
+            later(() -> open(p, h.back));
+            return;
+        }
+        h.max = max;
+        h.qty = Math.min(h.qty, max);
+        render(h);
     }
 
     // ------------------------------------------------------------------ search prompt
