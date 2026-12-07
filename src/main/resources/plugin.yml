@@ -1,0 +1,54 @@
+name: AHPlugin
+version: 1.0.0
+main: me.ahplugin.Main
+api-version: '1.20'
+depend: [Vault]
+description: Auction House (/ah), /sell, stats sidebar and 5 custom Netherite tools.
+commands:
+  ah:
+    description: Open the Auction House, or sell the item in your hand
+    usage: /ah [sell <price>]
+    aliases: [auctionhouse]
+    permission: ahplugin.use
+  fastbuy:
+    description: Buy items up to this price without the confirm screen
+    usage: /fastbuy <amount|off>
+    permission: ahplugin.use
+  modspawn:
+    description: Turn mob spawning on or off
+    usage: /modspawn <on|off>
+    permission: ahplugin.modspawn
+  sell:
+    description: Sell items to the server for 85% of their /ah price
+    usage: /sell
+    permission: ahplugin.sell
+  sellfast:
+    description: Sell without confirmation up to this total
+    usage: /sellfast <amount|off>
+    permission: ahplugin.sell
+  stats:
+    description: Show a player's name, balance and /sell totals
+    usage: /stats [player]
+    permission: ahplugin.use
+  selltop:
+    description: Top sellers
+    usage: /selltop
+    permission: ahplugin.use
+  customtools:
+    description: Admin command for the custom Netherite tools
+    usage: /customtools give <player> <sword|axe|pickaxe|shovel|hoe>
+    aliases: [ctools]
+    permission: customtools.admin
+permissions:
+  customtools.admin:
+    description: Allows /customtools give
+    default: op
+  ahplugin.sell:
+    description: Use /sell and /sellfast
+    default: true
+  ahplugin.use:
+    description: Use /ah and /fastbuy
+    default: true
+  ahplugin.modspawn:
+    description: Use /modspawn
+    default: op
